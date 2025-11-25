@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StudioMaze | Architecture & Interior Design</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Syne:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/feather-icons"></script>
+
+    <style>
+        :root {
+            /* --- CHARCOAL BLACK THEME --- */
+            --bg-main: #121212; 
+            --bg-secondary: #1E1E1E; 
+            --text-primary: #E0E0E0; 
+            --text-secondary: #A0A0A0; 
+            --border-light: rgba(255, 255, 255, 0.08);
+            
+            /* Distinctive Elemental Accents */
+            --accent-fire: #FF5F1F;   /* Bright Neon Orange */
+            --accent-water: #00F3FF;  /* Electric Cyan */
+            --accent-earth: #D2691E;  /* Chocolate/Bronze */
+            --accent-air: #A8DADC;    /* Pale Blue */
+            --accent-space: #FFFFFF;  /* Pure White */
+            --whatsapp-green: #25D366;
+            
+            --grad-flow: linear-gradient(45deg, var(--accent-water), var(--accent-fire));
+            --font-heading: 'Syne', sans-serif;
+            --font-body: 'Inter', sans-serif;
+            --section-spacing: clamp(5rem, 10vw, 8rem);
+            --container-width: 1280px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-primary);
+            font-family: var(--font-body);
+            line-height: 1.7;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Dither Texture */
+        .dither-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: 999; opacity: 0.1;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 250 250' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='2' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='1'/%3E%3C/svg%3E");
+            mix-blend-mode: screen; 
+        }
+
+        /* Typography */
+        h1, h2, h3, h4 { font-family: var(--font-heading); font-weight: 700; color: #fff; line-height: 1.2; }
+        p { color: var(--text-secondary); margin-bottom: 1rem; }
+        .container { width: 90%; max-width: var(--container-width); margin: 0 auto; }
+        section { padding: var(--section-spacing) 0; border-bottom: 1px solid var(--border-light); }
+
+        .section-title { font-size: clamp(2rem, 5vw, 3.5rem); margin-bottom: 1rem; }
+        .section-subtitle { font-size: 1.1rem; max-width: 700px; margin-bottom: 4rem; color: var(--accent-earth); }
+        .highlight { color: var(--accent-fire); font-weight: 600; }
+
+        /* Animation */
+        .reveal { opacity: 0; transform: translateY(30px); transition: 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94); }
+        .reveal.active { opacity: 1; transform: translateY(0); }
+
+        /* Header */
+        header {
+            padding: 1.5rem 0; position: fixed; width: 100%; top: 0; z-index: 100;
+            background: rgba(18, 18, 18, 0.85); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border-light);
+        }
+        .nav-flex { display: flex; justify-content: space-between; align-items: center; }
+        .logo { font-family: var(--font-heading); font-weight: 700; font-size: 1.5rem; letter-spacing: 0.05em; color: #fff; }
+        nav ul { display: flex; gap: 2rem; }
+        nav a { font-size: 0.9rem; text-transform: uppercase; font-weight: 500; color: var(--text-secondary); transition: 0.3s; }
+        nav a:hover { color: var(--accent-fire); text-shadow: 0 0 8px rgba(255, 95, 31, 0.4); }
+
+        /* Hero */
+        #hero { min-height: 100vh; display: flex; align-items: center; position: relative; padding-top: 80px; overflow: hidden; }
+        #hero-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; opacity: 1; } 
+        .hero-title { font-size: clamp(3.5rem, 9vw, 7rem); line-height: 1; margin-bottom: 2rem; mix-blend-mode: normal; }
+        
+        /* --- ABOUT US --- */
+        .about-text-block {
+            font-size: 1.25rem; line-height: 1.8; color: #ddd; max-width: 900px;
+        }
+
+        /* --- STORY SECTION --- */
+        .story-container { position: relative; margin-top: 2rem; padding-bottom: 2rem;}
+        
+        .story-line {
+            position: absolute; left: 50%; top: 0; bottom: 0; width: 2px;
+            background: rgba(255,255,255,0.1);
+            transform: translateX(-50%); z-index: 0;
+            height: 0; transition: height 2.5s ease-in-out;
+        }
+        .story-container.draw-line .story-line { height: 100%; }
+
+        .story-chapter {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; align-items: center; margin-bottom: 6rem; position: relative; z-index: 1;
+            opacity: 0; transition: all 1s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .story-chapter:nth-of-type(odd) { transform: translateX(-100px); }
+        .story-chapter:nth-of-type(even) { direction: rtl; transform: translateX(100px); }
+        .story-chapter:nth-of-type(even) .chapter-text { direction: ltr; text-align: left; }
+        .story-chapter.active { opacity: 1; transform: translateX(0); }
+        
+        /* Markers */
+        .chapter-marker {
+            position: absolute; left: 50%; top: 0; width: 24px; height: 24px;
+            background: var(--bg-main); border-radius: 50%;
+            transform: translateX(-50%) scale(0); z-index: 2;
+            border: 3px solid #fff;
+            transition: transform 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .story-chapter.active .chapter-marker { transform: translateX(-50%) scale(1); transition-delay: 0.4s; }
+
+        /* DISTINCTIVE GENESIS POINTERS */
+        .chapter-content h3 { 
+            font-size: 2.5rem; 
+            margin-bottom: 1rem;
+            text-shadow: 0 0 15px currentColor; 
+        }
+        .chapter-content p { font-size: 1.1rem; line-height: 1.8; }
+
+        /* --- TABLE: THE LOST WISDOM --- */
+        .wisdom-table {
+            width: 100%; border-collapse: collapse; margin-top: 2rem;
+            background: var(--bg-secondary); border-radius: 16px; overflow: hidden;
+            border: 1px solid var(--border-light);
+        }
+        .wisdom-table th, .wisdom-table td { padding: 1.5rem; text-align: left; border-bottom: 1px solid var(--border-light); }
+        .wisdom-table th { background: #1a1a1a; color: #fff; font-family: var(--font-heading); font-size: 1.1rem; }
+        .wisdom-table td { vertical-align: top; color: var(--text-secondary); }
+        .col-aspect { color: var(--accent-water) !important; font-weight: 600; width: 20%; }
+        .col-missing { color: #ff6b6b !important; width: 40%; }
+        .col-found { color: #fff !important; width: 40%; position: relative; }
+        .col-found::before { content: '✓'; color: var(--whatsapp-green); margin-right: 8px; font-weight: bold; }
+
+        /* --- VASTU DEEP DIVE --- */
+        .vastu-knowledge-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2rem; margin-top: 3rem;
+        }
+        .vastu-box {
+            background: var(--bg-secondary); padding: 2.5rem; border-radius: 12px;
+            border: 1px solid var(--border-light); transition: 0.3s;
+        }
+        .vastu-box:hover { border-color: var(--accent-fire); transform: translateY(-5px); }
+        .vastu-box h4 { color: var(--accent-fire); margin-bottom: 1rem; font-size: 1.2rem; }
+        
+        .real-stories { margin-top: 4rem; background: var(--bg-secondary); padding: 3rem; border-radius: 16px; }
+        .story-card { margin-bottom: 2rem; padding-bottom: 2rem; border-bottom: 1px solid var(--border-light); }
+        .story-card:last-child { border: none; margin: 0; padding: 0; }
+
+        /* --- BLOG SECTION --- */
+        .blog-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2rem;
+        }
+        .blog-card {
+            background: var(--bg-secondary); border-radius: 12px; overflow: hidden;
+            border: 1px solid var(--border-light); transition: 0.3s; cursor: pointer; display: flex; flex-direction: column;
+        }
+        .blog-card:hover { transform: translateY(-8px); border-color: var(--accent-water); }
+        .blog-img { height: 200px; width: 100%; background: #333; object-fit: cover; }
+        .blog-content { padding: 1.5rem; flex-grow: 1; display: flex; flex-direction: column; }
+        .blog-tag { font-size: 0.75rem; color: var(--accent-earth); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 0.5rem; display: block; }
+        .blog-title { font-size: 1.25rem; margin-bottom: 0.5rem; color: #fff; }
+        .read-more-link { margin-top: auto; color: var(--accent-fire); font-size: 0.9rem; font-weight: 600; display: flex; align-items: center; gap: 5px; }
+
+        /* --- PORTFOLIO & FOUNDERS --- */
+        .portfolio-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(350px, 1fr)); gap: 2rem; }
+        .project-card {
+            background: var(--bg-secondary); border-radius: 16px; overflow: hidden;
+            border: 1px solid var(--border-light); cursor: pointer; transition: 0.3s;
+        }
+        .project-card:hover { transform: translateY(-8px); border-color: var(--accent-earth); }
+        .project-thumb { height: 250px; width: 100%; object-fit: cover; opacity: 0.9; }
+        .project-details { padding: 1.5rem; }
+        
+        .founders-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2rem; margin-top: 3rem; }
+        .founder-card { background: var(--bg-secondary); padding: 2rem; border-radius: 16px; border: 1px solid var(--border-light); text-align: center; }
+        .founder-socials { margin-top: 1.5rem; display: flex; justify-content: center; gap: 1rem; }
+        .founder-socials a { color: var(--text-secondary); transition: 0.3s; }
+        .founder-socials a:hover { color: var(--accent-fire); transform: scale(1.1); }
+
+        /* --- SERVICES --- */
+        .service-list { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 2rem; }
+        .service-pill { 
+            padding: 0.8rem 1.5rem; border: 1px solid var(--accent-water); border-radius: 50px; 
+            color: #fff; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 1px;
+        }
+
+        /* CTA - Whatsapp Green */
+        .cta-full { background: var(--grad-flow); text-align: center; padding: 5rem 1rem; border-radius: 24px; color: var(--bg-main); }
+        .cta-full h2 { color: var(--bg-main); }
+        .btn-main {
+            display: inline-block; margin-top: 2rem; padding: 1rem 3rem;
+            background: var(--whatsapp-green); color: #fff; font-weight: 700;
+            border-radius: 50px; transition: 0.3s; border: none; font-size: 1.1rem;
+            box-shadow: 0 10px 20px rgba(37, 211, 102, 0.2);
+        }
+        .btn-main:hover { transform: scale(1.05); box-shadow: 0 15px 30px rgba(37, 211, 102, 0.4); }
+
+        /* Footer Socials */
+        .footer-socials { margin-top: 2rem; display: flex; gap: 1.5rem; justify-content: center; flex-wrap: wrap; }
+        .footer-socials a { 
+            display: flex; align-items: center; justify-content: center; width: 40px; height: 40px;
+            border-radius: 50%; background: rgba(255,255,255,0.05); color: var(--text-primary); transition: 0.3s; 
+        }
+        .footer-socials a:hover { background: var(--accent-fire); color: var(--bg-main); }
+
+        /* Universal Modal */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9);
+            z-index: 1000; display: flex; justify-content: center; align-items: center; opacity: 0; pointer-events: none; transition: 0.3s;
+        }
+        .modal-overlay.active { opacity: 1; pointer-events: auto; }
+        .modal-content {
+            background: var(--bg-main); border: 1px solid var(--border-light); width: 90%; max-width: 1000px;
+            max-height: 90vh; overflow-y: auto; border-radius: 20px; padding: 3rem; transform: translateY(50px); transition: 0.4s;
+        }
+        .modal-overlay.active .modal-content { transform: translateY(0); }
+        .close-modal { position: absolute; top: 1.5rem; right: 1.5rem; background: none; border: none; color: #fff; font-size: 2rem; cursor: pointer; }
+
+        /* Blog Article Styles */
+        .blog-article { color: var(--text-primary); }
+        .blog-article h2 { font-size: 2.5rem; color: var(--accent-fire); margin-bottom: 0.5rem; line-height: 1.1; }
+        .blog-article .meta { color: var(--text-secondary); margin-bottom: 2rem; font-size: 0.9rem; border-bottom: 1px solid var(--border-light); padding-bottom: 1rem; }
+        .blog-article p { font-size: 1.15rem; line-height: 1.8; margin-bottom: 1.5rem; color: #d0d0d0; }
+        .blog-article h3 { font-size: 1.5rem; margin-top: 2.5rem; margin-bottom: 1rem; color: #fff; }
+        .blog-article ul { margin-bottom: 2rem; padding-left: 1.5rem; }
+        .blog-article li { margin-bottom: 0.5rem; color: #d0d0d0; }
+
+        @media (max-width: 768px) {
+            .nav-flex ul { display: none; }
+            .story-chapter, .story-chapter:nth-of-type(even) { 
+                grid-template-columns: 1fr; direction: ltr; margin-bottom: 4rem; transform: translateY(50px); 
+            }
+            .story-chapter:nth-of-type(even) .chapter-text { direction: ltr; text-align: left; }
+            .story-chapter.active, .story-chapter:nth-of-type(even).active { transform: translateY(0); }
+            .story-line { left: 0; width: 2px; }
+            .chapter-marker { left: 0; }
+            .chapter-content { padding-left: 2rem; }
+            .modal-content { padding: 1.5rem; }
+            .wisdom-table { display: block; overflow-x: auto; }
+        }
+    </style>
+</head>
+<body>
+    <div class="dither-overlay"></div>
+
+    <header>
+        <div class="container nav-flex">
+            <div class="logo">STUDIOMAZE</div>
+            <nav>
+                <ul>
+                    <li><a href="#about">Who We Are</a></li>
+                    <li><a href="#story">Genesis</a></li>
+                    <li><a href="#lost-wisdom">Lost Wisdom</a></li>
+                    <li><a href="#portfolio">Portfolio</a></li>
+                    <li><a href="#journal">Journal</a></li>
+                    <li><a href="#contact">Contact</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <section id="hero">
+        <canvas id="hero-canvas"></canvas>
+        <div class="container">
+            <h1 class="hero-title reveal">
+                Architecture<br>Beyond<br><span class="highlight" style="background: var(--grad-flow); -webkit-background-clip:text; -webkit-text-fill-color:transparent;">Aesthetics</span>
+            </h1>
+            <p class="section-subtitle reveal">Scientifically precise. Structurally robust. Aligned with Cosmic Flow.</p>
+        </div>
+    </section>
+
+    <section id="about">
+        <div class="container">
+            <h2 class="section-title reveal">Who We Are</h2>
+            <div class="reveal">
+                <p class="about-text-block">
+                    Studio Maze is a design-focused Interior Design Studio founded by <strong>Kishan Gupta</strong> and based in Jaipur, Rajasthan. We have been crafting distinctive interior designs for nearly half a decade. The studio blends creativity with functionality, delivering personalized spaces that reflect both modern and timeless aesthetics. At Studio Maze, every project is a journey to create spaces that inspire and elevate everyday living. <strong>Nikhil Khandelwal</strong> has joined as the Head of Civil & Strategy, bringing a synergy of structural engineering and execution excellence to the creative vision of the studio.
+                </p>
+                <div class="service-list">
+                    <span class="service-pill">Architecture</span>
+                    <span class="service-pill">Interior Design</span>
+                    <span class="service-pill">Furniture</span>
+                    <span class="service-pill">3D Visualisation</span>
+                    <span class="service-pill">Turnkey Projects</span>
+                    <span class="service-pill">Facade</span>
+                </div>
+            </div>
+            
+            <div class="founders-grid reveal">
+                <div class="founder-card">
+                    <h3>Kishan Gupta</h3>
+                    <p style="font-size: 0.9rem; margin: 0.5rem 0; color: var(--accent-water);">FOUNDER & PRINCIPAL DESIGNER</p>
+                    <p style="font-size: 0.9rem;">Blending modern functionality with timeless aesthetics.</p>
+                    <div class="founder-socials">
+                        <a href="#"><i data-feather="instagram"></i></a>
+                        <a href="#"><i data-feather="linkedin"></i></a>
+                    </div>
+                </div>
+                <div class="founder-card">
+                    <h3>Nikhil Khandelwal</h3>
+                    <p style="font-size: 0.9rem; margin: 0.5rem 0; color: var(--accent-water);">HEAD OF CIVIL & STRATEGY</p>
+                    <p style="font-size: 0.9rem;">Bridging the gap between structural integrity, Vastu science, and execution excellence.</p>
+                    <div class="founder-socials">
+                        <a href="#"><i data-feather="instagram"></i></a>
+                        <a href="#"><i data-feather="linkedin"></i></a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="story">
+        <div class="container">
+            <h2 class="section-title reveal">The Genesis Theory</h2>
+            <p class="section-subtitle reveal">How we weave the 5 elements into a single living entity.</p>
+
+            <div class="story-container" id="story-track">
+                <div class="story-line"></div>
+
+                <div class="story-chapter">
+                    <div class="chapter-content">
+                        <div class="chapter-marker" style="border-color: var(--accent-fire); box-shadow: 0 0 15px var(--accent-fire);"></div>
+                        <h3 style="color: var(--accent-fire);">The Soul (Pre-Design)</h3>
+                        <p>Every story begins before the ink touches the paper. We analyze the electromagnetic grid of the plot, determining the <em>Brahmasthan</em> and zoning the elements (Fire, Water, Earth, Air). Before a single brick is laid, we ensure the land itself is ready to support your prosperity.</p>
+                    </div>
+                    <div></div>
+                </div>
+
+                <div class="story-chapter">
+                    <div class="chapter-content">
+                        <div class="chapter-marker" style="border-color: var(--accent-earth); box-shadow: 0 0 15px var(--accent-earth);"></div>
+                        <h3 style="color: var(--accent-earth);">The Bones (Structure)</h3>
+                        <p>A body is only as healthy as its skeleton. We embrace <strong>Civil Engineering</strong> rooted in breathability. We use natural bonding agents like lime and earth-blocks. These "honest materials" provide load-bearing symmetry and thermal regulation.</p>
+                    </div>
+                    <div></div>
+                </div>
+
+                <div class="story-chapter">
+                    <div class="chapter-content">
+                        <div class="chapter-marker" style="border-color: var(--accent-air); box-shadow: 0 0 15px var(--accent-air);"></div>
+                        <h3 style="color: var(--accent-air);">The Skin (Architecture)</h3>
+                        <p>The envelope that mediates between the harsh outside world and the sanctuary within. We carve courtyards to trap cool air, design <em>Jali</em> screens to fracture harsh sunlight into gentle patterns, and orient windows to catch the auspicious morning rays.</p>
+                    </div>
+                    <div></div>
+                </div>
+
+                <div class="story-chapter">
+                    <div class="chapter-content">
+                        <div class="chapter-marker" style="border-color: var(--accent-space); box-shadow: 0 0 15px var(--accent-space);"></div>
+                        <h3 style="color: var(--accent-space);">The Breath (Interior)</h3>
+                        <p>We curate a <strong>Sanctuary</strong>. We select natural pigments, organic fabrics, and non-toxic finishes. The colors are chosen not just for trend, but for their psychological impact on your specific astrological chart.</p>
+                    </div>
+                    <div></div>
+                </div>
+
+                <div class="story-chapter">
+                    <div class="chapter-content">
+                        <div class="chapter-marker" style="border-color: var(--accent-water); box-shadow: 0 0 15px var(--accent-water);"></div>
+                        <h3 style="color: var(--accent-water);">The Flow (Furniture)</h3>
+                        <p>Finally, we place the objects that guide your movement. <strong>Furniture</strong> is not mere decoration. A wrongly placed heavy cabinet can block the flow of wealth. We design ergonomic, custom pieces using solid wood—conductors of energy.</p>
+                    </div>
+                    <div></div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <section id="lost-wisdom">
+        <div class="container">
+            <h2 class="section-title reveal">The Lost Wisdom</h2>
+            <p class="section-subtitle reveal">What modern practices forgot, and how we bring it back.</p>
+
+            <table class="wisdom-table reveal">
+                <thead>
+                    <tr>
+                        <th>Aspect</th>
+                        <th>What's Missing (Conventional)</th>
+                        <th>Our Way</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td class="col-aspect">Architecture</td>
+                        <td class="col-missing">Sealed "glass boxes" dependent on heavy AC, disconnecting connection to nature.</td>
+                        <td class="col-found">Passive cooling, internal courtyards, and Jali screens.</td>
+                    </tr>
+                    <tr>
+                        <td class="col-aspect">Construction</td>
+                        <td class="col-missing">Rigid cement creates air-tight seals trapping humidity (Sick Building Syndrome).</td>
+                        <td class="col-found">Lime plaster and natural bonding agents that let walls breathe.</td>
+                    </tr>
+                    <tr>
+                        <td class="col-aspect">Interior</td>
+                        <td class="col-missing">Standard paints full of VOCs (toxins) that affect immunity and sleep.</td>
+                        <td class="col-found">Non-toxic, organic finishes and natural pigments.</td>
+                    </tr>
+                    <tr>
+                        <td class="col-aspect">Vastu</td>
+                        <td class="col-missing">Applied as superstition or an afterthought without compass precision.</td>
+                        <td class="col-found">Scientific, degree-perfect zoning using algorithms.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section id="vastu-deep">
+        <div class="container">
+            <h2 class="section-title reveal">Vastu Insights</h2>
+            <p class="section-subtitle reveal">Why energetic alignment is the ultimate luxury.</p>
+
+            <div class="vastu-knowledge-grid reveal">
+                <div class="vastu-box">
+                    <h4>Why Vastu Matters</h4>
+                    <p>Your space is an external manifestation of your internal mind. If your environment is fighting the laws of nature, your body is in constant micro-stress. Vastu removes this friction.</p>
+                </div>
+                <div class="vastu-box">
+                    <h4>Who Needs It?</h4>
+                    <p>Critical for <strong>Business Owners</strong> seeking stability, and anyone facing unexplained stagnation. Vastu aligns the micro-cosmic energy of the home with the macro-cosmic energy.</p>
+                </div>
+                <div class="vastu-box">
+                    <h4>Luck & Harmony</h4>
+                    <p>Vastu doesn't "create" magic; it unblocks it. By balancing the 5 elements, we open the channels for opportunities (Air/North) and stability (Earth/South-West).</p>
+                </div>
+            </div>
+
+            <div class="real-stories reveal">
+                <h3 style="margin-bottom: 2rem;">Transformation Stories</h3>
+                <div class="story-card">
+                    <h4 style="color: #fff;">The Stagnant Business</h4>
+                    <p>A textile client had excellent products but zero cash flow. Our analysis found their heavy inventory (Earth element) was stored in the North (Water zone), literally "drowning" their liquid cash. We moved storage to the South-West. Within 3 months, cash flow stabilized.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="portfolio">
+        <div class="container">
+            <h2 class="section-title reveal">Portfolio</h2>
+            <p class="section-subtitle reveal">Featured projects across Jaipur, Jhunjhunu, Delhi, and Kishangarh.</p>
+            <div class="portfolio-grid reveal" id="portfolio-container"></div>
+        </div>
+    </section>
+
+    <section id="journal">
+        <div class="container">
+            <h2 class="section-title reveal">Journal of Synergy</h2>
+            <p class="section-subtitle reveal">Full articles on Civil Engineering, Ancient Wisdom, and Future Tech.</p>
+
+            <div class="blog-grid reveal">
+                <div class="blog-card" onclick="openBlogModal(1)">
+                    <img src="https://placehold.co/600x400/222/666?text=Lime+vs+Cement" class="blog-img" alt="Lime Plaster">
+                    <div class="blog-content">
+                        <span class="blog-tag">Civil Engineering</span>
+                        <h3 class="blog-title">The Rediscovery of Lime</h3>
+                        <p>Why modern construction is returning to ancient 'breathing walls'.</p>
+                        <span class="read-more-link">Read Full Article <i data-feather="arrow-right" style="width:16px;"></i></span>
+                    </div>
+                </div>
+                <div class="blog-card" onclick="openBlogModal(2)">
+                    <img src="https://placehold.co/600x400/222/666?text=AI+in+Architecture" class="blog-img" alt="AI Arch">
+                    <div class="blog-content">
+                        <span class="blog-tag">Modern Tech</span>
+                        <h3 class="blog-title">AI & Generative Vastu</h3>
+                        <p>How we use algorithms to calculate precise elemental zoning degrees.</p>
+                        <span class="read-more-link">Read Full Article <i data-feather="arrow-right" style="width:16px;"></i></span>
+                    </div>
+                </div>
+                <div class="blog-card" onclick="openBlogModal(3)">
+                    <img src="https://placehold.co/600x400/222/666?text=The+Brahmasthan" class="blog-img" alt="Vastu Plan">
+                    <div class="blog-content">
+                        <span class="blog-tag">Ancient Wisdom</span>
+                        <h3 class="blog-title">The Empty Center</h3>
+                        <p>Understanding the *Brahmasthan*: Why the center must remain weightless.</p>
+                        <span class="read-more-link">Read Full Article <i data-feather="arrow-right" style="width:16px;"></i></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="contact">
+        <div class="container">
+            <div class="cta-full reveal">
+                <h2>Begin Your Journey</h2>
+                <p style="margin-top: 1rem; opacity: 0.9; color: var(--bg-main);">Align your space with prosperity.</p>
+                <a href="https://wa.me/917976794679" target="_blank" class="btn-main">
+                    <i data-feather="message-circle" style="vertical-align: middle; margin-right: 8px;"></i> Contact Us
+                </a>
+                <p style="margin-top: 1rem; font-size: 0.9rem;">Thestudiomaze@gmail.com | @the.studiomaze</p>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <div class="container">
+            <h3 style="color: var(--accent-water);">STUDIOMAZE</h3>
+            <p>Jaipur, Rajasthan</p>
+            <div class="footer-socials">
+                <a href="mailto:Thestudiomaze@gmail.com" title="Mail"><i data-feather="mail"></i></a>
+                <a href="https://instagram.com/the.studiomaze" title="Instagram"><i data-feather="instagram"></i></a>
+                <a href="#" title="LinkedIn"><i data-feather="linkedin"></i></a>
+                <a href="#" title="Twitter"><i data-feather="twitter"></i></a>
+                <a href="#" title="Reddit"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"/><path d="M17 13.5a2.5 2.5 0 0 0-3.7-2.1 2.5 2.5 0 0 0-6.6 0 2.5 2.5 0 0 0-3.7 2.1c0 1.4 1.1 2.5 2.5 2.5a2.5 2.5 0 0 0 0-5"/><path d="M8.5 16.5a3 3 0 0 0 7 0"/></svg></a>
+                <a href="#" title="Pinterest"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12a4 4 0 1 1 8 0 4 4 0 0 1-8 0"/><path d="M12 2a10 10 0 0 1 0 20 10 10 0 0 1 0-20zm0 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16z"/><path d="M12 12v5"/></svg></a>
+            </div>
+            <p style="font-size: 0.8rem; opacity: 0.5; margin-top: 2rem;">© 2025 StudioMaze.</p>
+        </div>
+    </footer>
+
+    <div class="modal-overlay" id="universalModal">
+        <div class="modal-content">
+            <button class="close-modal" onclick="closeModal()">&times;</button>
+            <div id="modal-body"></div>
+        </div>
+    </div>
+
+    <script>
+        feather.replace();
+
+        // --- BLOG DATA ---
+        const blogPosts = {
+            1: { title: "The Rediscovery of Lime", tag: "Civil Engineering & Sustainability", content: `<p>In the rush towards rapid urbanization, the industry fell in love with Portland Cement. But at StudioMaze, we are championing a return to <strong>Lime</strong>. Modern cement creates "hermetic seals," trapping moisture. Lime plaster breathes, absorbing excess humidity and releasing it, creating a natural air-conditioning effect.</p>` },
+            2: { title: "AI & Generative Vastu", tag: "Modern Technology", content: `<p>There is a misconception that Vastu Shastra is superstition. In reality, it is complex geometry. At StudioMaze, we utilize Generative Design and AI tools to map the <em>Vastu Purusha Mandala</em> onto complex, irregular modern plots with mathematical certainty.</p>` },
+            3: { title: "The Empty Center: The Brahmasthan", tag: "Ancient Wisdom & Vastu", content: `<p>In every living cell, there is a nucleus. In Vastu, this is the <strong>Brahmasthan</strong>. Modern architecture tends to clutter. Vastu dictates that the center must be open to the sky. Structurally, keeping the center light distributes load to the periphery. Spiritually, it allows the house to breathe.</p>` }
+        };
+
+        // --- PROJECT DATA ---
+        const projects = [
+            { id: 'SGM', title: "The Lavish Abode (Project SGM)", category: "Residential | Jhunjhunu", img: "https://placehold.co/600x400/222/666?text=SGM+Drawing+Room", description: "Designed for Client Salim Ji in Jhunjhunu. Lavish home featuring gold accents, rich textures, and a serene Grandmother's room blending pastel tones with warm lighting.", factors: { preDesign: "Lavish aesthetic for Muslim family.", civil: "Marble flooring.", arch: "Elegant layout.", interior: "Plush seating, gold accents.", furniture: "Tailored luxury." }, subProjects: [{ imgs: ["https://placehold.co/300x200/222/666"] }] },
+            { id: 'SKM', title: "The Jaipur Retreat (Project SKM)", category: "Residential | Jaipur", img: "https://placehold.co/600x400/D99E6A/fff?text=SKM+Bedroom", description: "Designed for Mr. Suraj Ji in Jaipur. A master bedroom featuring bold geometric accents and warm wood tones.", factors: { preDesign: "Modern retreat.", civil: "Standard construction.", arch: "Window detailing.", interior: "Geometric wallpaper.", furniture: "Warm wood tones." }, subProjects: [{ imgs: ["https://placehold.co/300x200/D99E6A/fff"] }] },
+            { id: 'NMC', title: "The Kishangarh Home (Project NMC)", category: "Residential | Kishangarh", img: "https://placehold.co/600x400/222/666?text=NMC+Media+Room", description: "Features a specialized Media Room with acoustic detailing (Posters: Titanic, Squid Game) and a vibrant drawing room with orange upholstery.", factors: { preDesign: "Entertainment focus.", civil: "Acoustic insulation.", arch: "Spacious layout.", interior: "Themed media room.", furniture: "Recliners & Chesterfield sofas." }, subProjects: [{ imgs: ["https://placehold.co/300x200/222/666"] }] },
+            { id: 'HOB', title: "HOB: House of Beer (Project MH01)", category: "Commercial | Jaipur", img: "https://placehold.co/600x400/121212/FFB37B?text=HOB+Bar", description: "High-energy bar for Akash Ji in Jaipur. Features neon aesthetics ('Get Into It'), dark ambiance, and dynamic lighting zones.", factors: { preDesign: "Nightlife energy.", civil: "Soundproofing.", arch: "Open floor plan.", interior: "Neon art & dark textures.", furniture: "High bar stools." }, subProjects: [{ imgs: ["https://placehold.co/300x200/121212/FFB37B"] }] },
+            { id: 'MMB', title: "Meenal Mod Boutique (Project MMB)", category: "Commercial | Jaipur", img: "https://placehold.co/600x400/f3e5e5/333?text=Meenal+Mod", description: "A chic boutique for Meenal Ji in Jaipur. Blends soft pastel pinks with gold racks and marble flooring for an elegant retail experience.", factors: { preDesign: "Retail flow.", civil: "Glass facade.", arch: "Display optimization.", interior: "Pastel & Gold theme.", furniture: "Custom display racks." }, subProjects: [{ imgs: ["https://placehold.co/300x200/f3e5e5/333"] }] },
+            { id: 'UJO3', title: "Delhi Luxury (Project UJO3)", category: "Residential | Delhi", img: "https://placehold.co/600x400/222/666?text=Delhi+Luxury", description: "High-end residence for Umesh Ji in Delhi. Features vertical mirror paneling, gold strips, and a sophisticated beige palette.", factors: { preDesign: "Luxury living.", civil: "Premium finish.", arch: "Modern layout.", interior: "Mirrors & Gold.", furniture: "Plush sectionals." }, subProjects: [{ imgs: ["https://placehold.co/300x200/222/666"] }] },
+             { id: 'DC', title: "Dosa Crush (Project DC)", category: "Commercial | Jhunjhunu", img: "https://placehold.co/600x400/FFD700/333?text=Dosa+Crush", description: "Vibrant restaurant for Yash Agarwal in Jhunjhunu. Features cultural wall art, bright yellow branding, and efficient seating layouts.", factors: { preDesign: "QSR flow.", civil: "Durable flooring.", arch: "Open kitchen.", interior: "Cultural murals.", furniture: "Metal industrial seating." }, subProjects: [{ imgs: ["https://placehold.co/300x200/FFD700/333"] }] }
+        ];
+
+        const grid = document.getElementById('portfolio-container');
+        projects.forEach(p => {
+            const card = document.createElement('div');
+            card.className = 'project-card';
+            card.onclick = () => openProjectModal(p.id);
+            card.innerHTML = `<img src="${p.img}" class="project-thumb"><div class="project-details"><h3 style="font-size:1.2rem; color:#fff;">${p.title}</h3><span style="color:var(--accent-earth); font-size:0.8rem; text-transform:uppercase;">${p.category}</span></div>`;
+            grid.appendChild(card);
+        });
+
+        const modal = document.getElementById('universalModal');
+        const modalBody = document.getElementById('modal-body');
+
+        function openBlogModal(id) {
+            const post = blogPosts[id];
+            modalBody.innerHTML = `<article class="blog-article"><div class="meta">${post.tag}</div><h2>${post.title}</h2><div style="margin-top:2rem;">${post.content}</div><div style="margin-top:3rem; padding-top:2rem; border-top:1px solid #333; text-align:center;"><span style="color:var(--text-secondary); font-style:italic;">Written by the StudioMaze Research Team</span></div></article>`;
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function openProjectModal(id) {
+            const p = projects.find(proj => proj.id === id);
+            modalBody.innerHTML = `<h2 style="font-size:2.5rem; margin-bottom:1rem; color:#fff;">${p.title}</h2><p style="margin-bottom:2rem; font-size:1.1rem; color:var(--text-secondary);">${p.description}</p><div style="background:var(--bg-secondary); padding:2rem; border-radius:12px; margin-bottom:2rem; border:1px solid var(--border-light);"><h4 style="color:var(--accent-water); margin-bottom:1rem;">Project Highlights</h4><ul style="list-style:none; padding:0;"><li style="margin-bottom:0.8rem; color:#ddd;"><strong>01. Pre-Design:</strong> ${p.factors.preDesign}</li><li style="margin-bottom:0.8rem; color:#ddd;"><strong>02. Civil:</strong> ${p.factors.civil}</li><li style="margin-bottom:0.8rem; color:#ddd;"><strong>03. Arch:</strong> ${p.factors.arch}</li><li style="margin-bottom:0.8rem; color:#ddd;"><strong>04. Interior:</strong> ${p.factors.interior}</li><li style="margin-bottom:0.8rem; color:#ddd;"><strong>05. Furniture:</strong> ${p.factors.furniture}</li></ul></div><img src="${p.subProjects[0].imgs[0]}" style="width:100%; border-radius:8px;">`;
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal() { modal.classList.remove('active'); document.body.style.overflow = 'auto'; }
+        modal.addEventListener('click', e => { if(e.target===modal) closeModal(); });
+
+        // --- ANIMATIONS ---
+        const observer = new IntersectionObserver(entries => {
+            entries.forEach(entry => { if(entry.isIntersecting) entry.target.classList.add('active'); });
+        }, { threshold: 0.1 });
+        document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+        const storyObserver = new IntersectionObserver(entries => {
+            entries.forEach(entry => {
+                if(entry.isIntersecting) {
+                    entry.target.classList.add('draw-line');
+                    entry.target.querySelectorAll('.story-chapter').forEach(chap => observer.observe(chap));
+                }
+            });
+        }, { threshold: 0.1 });
+        const storyTrack = document.getElementById('story-track');
+        if(storyTrack) storyObserver.observe(storyTrack);
+
+        // --- SUBTLE SINE WAVE ANIMATION ---
+        const canvas = document.getElementById('hero-canvas');
+        const ctx = canvas.getContext('2d');
+        let width, height;
+        let time = 0;
+        let mouseX = 0, mouseY = 0;
+
+        function resize() { width = canvas.width = window.innerWidth; height = canvas.height = window.innerHeight; }
+        window.addEventListener('resize', resize); resize();
+        window.addEventListener('mousemove', e => { mouseX = e.clientX; mouseY = e.clientY; });
+
+        function animate() {
+            ctx.clearRect(0, 0, width, height);
+            time += 0.005;
+            
+            const lines = 16; // Wide gap as requested
+            const gap = height / lines;
+            
+            // DISTINCTIVE COLORS with low opacity
+            const colors = [
+                'rgba(255, 95, 31, 0.15)',   // Fire Orange
+                'rgba(0, 243, 255, 0.15)',  // Cyan
+                'rgba(210, 105, 30, 0.15)'  // Bronze/Earth
+            ];
+
+            for(let i = 0; i < lines; i++) {
+                ctx.beginPath();
+                ctx.strokeStyle = colors[i % 3]; 
+                ctx.lineWidth = 1;
+
+                const yBase = i * gap + (gap / 2);
+
+                for (let x = 0; x < width; x += 10) {
+                    let y = yBase;
+                    y += Math.sin(x * 0.005 + time + i) * 30; 
+                    
+                    let dist = Math.hypot(x - mouseX, y - mouseY);
+                    let maxDist = 250;
+                    
+                    if (dist < maxDist) {
+                        let force = (maxDist - dist) / maxDist;
+                        y += Math.sin(dist * 0.05 - time * 5) * (force * 50); 
+                    }
+                    
+                    if (x === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+            }
+            requestAnimationFrame(animate);
+        }
+        animate();
+    </script>
+</body>
+</html>
